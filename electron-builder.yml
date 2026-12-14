@@ -25,3 +25,15 @@ nsis:
   artifactName: ${productName}-${version}-setup.${ext}
 portable:
   artifactName: ${productName}-${version}-portable.${ext}
+# Lock down the shipped Electron binary: no running as plain Node, no NODE_OPTIONS or --inspect,
+# and app code only from the integrity-checked asar.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  # shortcut: must stay on while pages load from file:// (off, Chromium can't read inside app.asar);
+  # turn it off once the renderer is served from a custom protocol (protocol.handle).
+  grantFileProtocolExtraPrivileges: true
