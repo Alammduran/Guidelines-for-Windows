@@ -1,8 +1,8 @@
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, type IpcMainEvent } from 'electron'
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, session, type IpcMainEvent } from 'electron'
 import { IPC, type IdPayload, type MovePayload, type SelectPayload } from '../types/ipc'
 import { getBindings, type Orientation, type Settings, type ShortcutId } from '../types/model'
 import { refreshInteractive, setInteractive, setOverlaysVisible, startOverlays } from './overlay-windows'
-import { RENDERER_ROOT } from './renderer-url'
+import { RENDERER_ROOT, serveRenderer } from './renderer-url'
 import { openSettings } from './settings-window'
 import { getFailedShortcuts, registerShortcuts } from './shortcuts'
 import {
@@ -209,6 +209,10 @@ const shortcutHandlers: Record<ShortcutId, () => void> = {
 }
 
 app.whenReady().then(() => {
+  serveRenderer()
+  // Pauta's pages use no browser permissions (camera, notifications, clipboard...): refuse them all.
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
+  session.defaultSession.setPermissionCheckHandler(() => false)
   createTray({
     toggleVisible,
     toggleLocked,
