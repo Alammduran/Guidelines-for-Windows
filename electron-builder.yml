@@ -34,6 +34,4 @@ electronFuses:
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
-  # shortcut: must stay on while pages load from file:// (off, Chromium can't read inside app.asar);
-  # turn it off once the renderer is served from a custom protocol (protocol.handle).
-  grantFileProtocolExtraPrivileges: true
+  grantFileProtocolExtraPrivileges: false

@@ -8,7 +8,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
-    "check": "node --experimental-strip-types --no-warnings src/renderer/settings/accelerator.check.ts",
+    "check": "node --experimental-strip-types --no-warnings src/renderer/settings/accelerator.check.ts && node --experimental-strip-types --no-warnings src/main/renderer-path.check.ts",
     "dist": "electron-vite build && electron-builder --win"
   },
   "devDependencies": {
