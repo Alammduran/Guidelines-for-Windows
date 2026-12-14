@@ -1,5 +1,6 @@
 import { join } from 'path'
 import { BrowserWindow } from 'electron'
+import { RENDERER_ROOT } from './renderer-url'
 import { sendState } from './store'
 
 let win: BrowserWindow | null = null
@@ -34,9 +35,5 @@ export function openSettings(onClosed: () => void) {
     onClosed()
   })
 
-  if (process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/settings/index.html`)
-  } else {
-    win.loadFile(join(__dirname, '../renderer/settings/index.html'))
-  }
+  win.loadURL(`${RENDERER_ROOT}settings/index.html`)
 }

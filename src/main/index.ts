@@ -1,7 +1,8 @@
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen } from 'electron'
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, type IpcMainEvent } from 'electron'
 import { IPC, type IdPayload, type MovePayload, type SelectPayload } from '../types/ipc'
 import { getBindings, type Orientation, type Settings, type ShortcutId } from '../types/model'
 import { refreshInteractive, setInteractive, setOverlaysVisible, startOverlays } from './overlay-windows'
+import { RENDERER_ROOT } from './renderer-url'
 import { openSettings } from './settings-window'
 import { getFailedShortcuts, registerShortcuts } from './shortcuts'
 import {
@@ -53,14 +54,29 @@ function swatch(hex: string) {
   return nativeImage.createFromBitmap(buf, { width: size, height: size })
 }
 
-ipcMain.on(IPC.setInteractive, (e, interactive: boolean) => {
+// Pauta only ever shows its own pages: refuse navigation (e.g. a file dropped on a window) and pop-ups,
+// so no other document can inherit the preload bridge.
+app.on('web-contents-created', (_e, contents) => {
+  contents.on('will-navigate', (e) => e.preventDefault())
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+})
+
+// Ignore IPC from any frame that isn't one of Pauta's own pages.
+function onTrusted<T>(channel: string, handler: (e: IpcMainEvent, payload: T) => void) {
+  ipcMain.on(channel, (e, payload: T) => {
+    if (e.senderFrame?.url.startsWith(RENDERER_ROOT)) handler(e, payload)
+    else console.warn(`Ignored ${channel} from ${e.senderFrame?.url}`)
+  })
+}
+
+onTrusted(IPC.setInteractive, (e, interactive: boolean) => {
   const win = BrowserWindow.fromWebContents(e.sender)
   if (win) setInteractive(win, interactive)
 })
-ipcMain.on(IPC.move, (_e, { id, position }: MovePayload) => moveGuide(id, position))
-ipcMain.on(IPC.delete, (_e, { id }: IdPayload) => deleteGuide(id))
-ipcMain.on(IPC.select, (_e, { id }: SelectPayload) => selectGuide(id))
-ipcMain.on(IPC.guideMenu, (e, { id }: IdPayload) => {
+onTrusted(IPC.move, (_e, { id, position }: MovePayload) => moveGuide(id, position))
+onTrusted(IPC.delete, (_e, { id }: IdPayload) => deleteGuide(id))
+onTrusted(IPC.select, (_e, { id }: SelectPayload) => selectGuide(id))
+onTrusted(IPC.guideMenu, (e, { id }: IdPayload) => {
   const guide = getGuide(id)
   const win = BrowserWindow.fromWebContents(e.sender)
   if (!guide || !win) return
@@ -83,8 +99,8 @@ ipcMain.on(IPC.guideMenu, (e, { id }: IdPayload) => {
     { label: 'Delete guide', click: () => deleteGuide(id) }
   ]).popup({ window: win })
 })
-ipcMain.on(IPC.updateSettings, (_e, patch: Partial<Settings>) => changeSettings(patch))
-ipcMain.on(IPC.suspendShortcuts, (_e, suspend: boolean) => {
+onTrusted(IPC.updateSettings, (_e, patch: Partial<Settings>) => changeSettings(patch))
+onTrusted(IPC.suspendShortcuts, (_e, suspend: boolean) => {
   if (suspend) globalShortcut.unregisterAll()
   else applyShortcuts()
 })

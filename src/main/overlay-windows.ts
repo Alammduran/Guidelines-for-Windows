@@ -1,5 +1,6 @@
 import { join } from 'path'
 import { BrowserWindow, screen, type Display } from 'electron'
+import { RENDERER_ROOT } from './renderer-url'
 import { getSettings, sendState } from './store'
 
 // One transparent click-through overlay per physical display, keyed by Display.id.
@@ -64,11 +65,7 @@ function createOverlay(display: Display) {
   win.setIgnoreMouseEvents(true, { forward: true })
   win.webContents.on('did-finish-load', () => sendState(win.webContents))
 
-  if (process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/overlay/index.html?displayId=${display.id}`)
-  } else {
-    win.loadFile(join(__dirname, '../renderer/overlay/index.html'), { query: { displayId: String(display.id) } })
-  }
+  win.loadURL(`${RENDERER_ROOT}overlay/index.html?displayId=${display.id}`)
 
   windows.set(display.id, win)
 }

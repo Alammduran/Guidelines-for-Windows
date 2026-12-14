@@ -7,6 +7,9 @@ export default defineConfig({
   preload: {},
   renderer: {
     plugins: [react()],
+    // Pin the dev server so the windows (which carry the preload bridge) can't load another
+    // process's listener: fail instead of moving to another port or address family.
+    server: { host: '127.0.0.1', port: 5173, strictPort: true },
     build: {
       rollupOptions: {
         input: {
