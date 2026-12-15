@@ -1,6 +1,6 @@
 {
   "name": "pauta",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Always-on-top, click-through guide lines for Windows",
   "main": "./out/main/index.js",
